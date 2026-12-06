@@ -1,0 +1,28 @@
+# What a CI job runs to see that the Rune it fetched works with nothing of ours installed (AntiTerm, antish and AntiTerm's commands are
+# not needed): files, JSON, sha256 and a command line with `$`. Run by rune_standalone_check.rune here and by the scratch repository's
+# GitHub Actions job on windows-latest and ubuntu-latest.
+#   rune ci_smoke.rune
+let work = temp_dir()
+mkdir(work)
+defer { remove_tree(work) }
+
+# files
+let f = join_path(work, "a.txt")
+write_file(f, "one\ntwo\n")
+if read_file(f).lines().len() != 2 { fail "write_file and read_file do not agree" }
+if !is_file(f) || file_size(f) != 8 { fail "the file is not as written" }
+
+# JSON
+let doc = {name: "rune", list: [1, 2, 3], nested: {ok: true}}
+let back = from_json(to_json(doc))
+if back["name"] != "rune" || back["list"].len() != 3 || back["nested"]["ok"] != true { fail "JSON did not come back as it went" }
+
+# sha256 (the known answer for "abc")
+let want = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+if sha256("abc") != want { fail "sha256 of abc is {sha256("abc")}" }
+
+# a command line, run without a shell
+let r = $ git --version
+if !r.out.contains("git version") { fail "git --version said {r.out.trim()}" }
+
+print("files, JSON, sha256 and a command line work")

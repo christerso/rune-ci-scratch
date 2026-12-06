@@ -1,0 +1,41 @@
+name: rune
+on: [push, workflow_dispatch]
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: windows-x86_64, ext: zip }
+          - { os: ubuntu-latest, target: linux-x86_64, ext: tar.gz }
+          - { os: ubuntu-24.04-arm, target: linux-aarch64, ext: tar.gz }
+          - { os: macos-latest, target: macos-arm64, ext: tar.gz }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      RELEASE: v0-scratch
+      RUNE: 1.0.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the pinned Rune and its list of hashes
+        run: |
+          base=https://github.com/christerso/rune-ci-scratch/releases/download/$RELEASE
+          curl -fsSLO "$base/rune-$RUNE-${{ matrix.target }}.${{ matrix.ext }}"
+          curl -fsSLO "$base/SHA256SUMS"
+      - name: Check the hash, unpack
+        run: |
+          file=rune-$RUNE-${{ matrix.target }}.${{ matrix.ext }}
+          if command -v sha256sum; then sha256sum -c --ignore-missing SHA256SUMS; else shasum -a 256 -c --ignore-missing SHA256SUMS; fi
+          case "$file" in *.zip) unzip -q "$file" ;; *) tar -xzf "$file" ;; esac
+          echo "$PWD/rune-$RUNE-${{ matrix.target }}" >> "$GITHUB_PATH"
+      - name: Run a script
+        run: |
+          rune --version
+          rune ci_smoke.rune
+      - name: The latest url, without a version
+        run: |
+          mkdir latest && cd latest
+          curl -fsSLO "https://github.com/christerso/rune-ci-scratch/releases/latest/download/rune-${{ matrix.target }}.${{ matrix.ext }}"
+          ls -l
