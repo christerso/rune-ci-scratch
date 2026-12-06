@@ -39,3 +39,15 @@ jobs:
           mkdir latest && cd latest
           curl -fsSLO "https://github.com/christerso/rune-ci-scratch/releases/latest/download/rune-${{ matrix.target }}.${{ matrix.ext }}"
           ls -l
+  doclines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -fsSLO https://github.com/christerso/rune-ci-scratch/releases/download/v0-scratch/rune-1.0.2-linux-x86_64.tar.gz
+      - run: echo "88ffac9e465187fdb9c3f87babcfebcbd67d21b0c22ff607213a64047271cd96  rune-1.0.2-linux-x86_64.tar.gz" | sha256sum -c - && tar -xzf rune-1.0.2-linux-x86_64.tar.gz && echo "$PWD/rune-1.0.2-linux-x86_64" >> "$GITHUB_PATH"
+      - run: rune ci_smoke.rune
+  badhash:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsSLO https://github.com/christerso/rune-ci-scratch/releases/download/v0-scratch/rune-1.0.2-linux-x86_64.tar.gz
+      - run: "! (echo \"0000000000000000000000000000000000000000000000000000000000000000  rune-1.0.2-linux-x86_64.tar.gz\" | sha256sum -c -)"
